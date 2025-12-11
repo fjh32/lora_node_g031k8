@@ -1,0 +1,3 @@
+[submodule "libs/lora_engine"]
+	path = libs/lora_engine
+	url = git@github.com:fjh32/lora_engine.git

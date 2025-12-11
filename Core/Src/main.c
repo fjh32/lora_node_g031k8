@@ -19,6 +19,8 @@
 /* Includes ------------------------------------------------------------------*/
 #include "main.h"
 #include "spi.h"
+#include "tim.h"
+#include "uart_print.h"
 #include "usart.h"
 #include "gpio.h"
 
@@ -27,6 +29,7 @@
 #include "lora_message_types.h"
 #include "LoRa.h"
 #include "lora_home_controller_engine.h"
+#include <stdio.h>
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -37,8 +40,8 @@
 /* Private define ------------------------------------------------------------*/
 /* USER CODE BEGIN PD */
 
-#define MY_NODE_ID 1
-// #define MY_NODE_ID 2
+// #define MASTER_NODE_ID 1
+
 
 /* USER CODE END PD */
 
@@ -73,7 +76,8 @@ void HAL_GPIO_EXTI_Rising_Callback(uint16_t GPIO_Pin)
 
 /* Private user code ---------------------------------------------------------*/
 /* USER CODE BEGIN 0 */
-
+#define MY_NODE_ID 1
+// #define MY_NODE_ID 2
 /* USER CODE END 0 */
 
 /**
@@ -107,7 +111,14 @@ int main(void)
   MX_GPIO_Init();
   MX_SPI1_Init();
   MX_USART2_UART_Init();
+  MX_TIM3_Init();
   /* USER CODE BEGIN 2 */
+//   HAL_TIM_Base_Start(&htim3); // don't need IT
+
+  
+	char msg[128];
+	snprintf(msg, sizeof(msg), "Starting Node with ID %d", MY_NODE_ID);
+	uart_print(msg);
 
   if(!new_lora_home_engine(&engine, 
 							&driver, 
@@ -129,14 +140,15 @@ int main(void)
 
 	uart_print("SETUP LORA HOME ENGINE");
 
-	if(MY_NODE_ID == 1)
+	// if(node_id == MASTER_NODE_ID)
+	// {
+	HAL_Delay(1000);
+	if(!lora_engine_send_ping(&engine, LORA_NODE_BROADCAST_ID, 1000))
 	{
-		HAL_Delay(1000);
-		if(!lora_engine_send_ping(&engine, LORA_NODE_BROADCAST_ID, 1000))
-		{
-			uart_print("FAILED TO SEND INITIAL PING MESSAGE");
-		}
+		uart_print("FAILED TO SEND INITIAL PING MESSAGE");
+		Error_Handler();
 	}
+	// }
 
 	lora_engine_loop(&engine);
 

@@ -53,7 +53,7 @@ static void my_simple_ping_resp_handler(LoraEngine *engine,
                                     const LoraMetadata *meta)
 {
     char message[128];
-    snprintf(message, sizeof(message), "My Node ID: %d => Received Ping Response from %d.", engine->local_id, meta->dest);
+    snprintf(message, sizeof(message), "My Node ID: %d => Received Ping Response from %d.", engine->local_id, meta->source);
     uart_print(message);
 
     HAL_Delay(1000);
@@ -67,7 +67,7 @@ static void my_simple_ping_resp_handler(LoraEngine *engine,
     request.payload.ping_req._reserved = 0;
 
     char message2[128];
-    snprintf(message2, sizeof(message2), "My Node ID: %d => Sending Ping Request to %d", engine->local_id, meta->dest);
+    snprintf(message2, sizeof(message2), "My Node ID: %d => Sending Ping Request to %d", engine->local_id, request.metadata.dest);
     uart_print(message2);
 
     if(!lora_engine_send(engine, &request,  1000))

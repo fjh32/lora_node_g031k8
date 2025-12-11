@@ -1,9 +1,7 @@
 #include "lora_home_controller_engine.h"
-#include "LoRa.h"
-#include "lora_engine.h"
-#include "lora_message_types.h"
-#include "stm32g0xx_hal.h"
-#include <string.h>
+#include "uart_print.h"
+#include <stdio.h>
+
 
 static uint8_t lora_home_driver_transmit(void * _lora_ctx, 
                                         uint8_t* data, 
@@ -36,9 +34,14 @@ static void my_simple_ping_req_handler(LoraEngine *engine,
     response.metadata.source = engine->local_id;
     response.payload.ping_req._reserved = 0;
 
+    char message[128];
+    snprintf(message, sizeof(message), "My Node ID: %d => Received Ping Request from %d. Sending Ping Response.", response.metadata.source, response.metadata.dest);
+    uart_print(message);
+
     if(!lora_engine_send(engine, &response,  1000))
     {
         // Error sending LoraMessage PingResponse
+        uart_print("There was an error calling lora_engine_send in my_simple_ping_req_handler");
     }
 }
 
@@ -49,6 +52,10 @@ static void my_simple_ping_resp_handler(LoraEngine *engine,
                                     const LoraPingResp *msg,
                                     const LoraMetadata *meta)
 {
+    char message[128];
+    snprintf(message, sizeof(message), "My Node ID: %d => Received Ping Response from %d.", engine->local_id, meta->dest);
+    uart_print(message);
+
     HAL_Delay(1000);
 
     // initiate new request when we receive a response (to a request we've presumably already sent)
@@ -59,9 +66,14 @@ static void my_simple_ping_resp_handler(LoraEngine *engine,
     request.metadata.source = engine->local_id;
     request.payload.ping_req._reserved = 0;
 
+    char message2[128];
+    snprintf(message2, sizeof(message2), "My Node ID: %d => Sending Ping Request to %d", engine->local_id, meta->dest);
+    uart_print(message2);
+
     if(!lora_engine_send(engine, &request,  1000))
     {
         // Error sending LoraMessage PingResponse
+        uart_print("There was an error calling lora_engine_send in my_simple_ping_resp_handler");
     }
 }
 

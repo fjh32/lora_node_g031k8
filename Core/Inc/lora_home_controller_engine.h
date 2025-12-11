@@ -3,6 +3,9 @@
 #include "lora_codec.h"
 #include "LoRa.h"
 #include <stdint.h>
+#include "uart_print.h"
+#include "stm32g0xx_hal.h"
+#include <string.h>
 
 /*
 * Creates our custom LoraDriver instance

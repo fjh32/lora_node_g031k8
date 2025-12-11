@@ -22,12 +22,11 @@
 #include "usart.h"
 #include "gpio.h"
 
-#include "lora_message_types.h"
-#include "lora_engine.h"
-#include "lora_home_controller_engine.h"
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
-
+#include "lora_message_types.h"
+#include "LoRa.h"
+#include "lora_home_controller_engine.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -37,6 +36,9 @@
 
 /* Private define ------------------------------------------------------------*/
 /* USER CODE BEGIN PD */
+
+#define MY_NODE_ID 1
+// #define MY_NODE_ID 2
 
 /* USER CODE END PD */
 
@@ -49,11 +51,23 @@
 
 /* USER CODE BEGIN PV */
 
+LoraEngine engine;
+LoraDriver driver;
+LoRa lora;
+
 /* USER CODE END PV */
 
 /* Private function prototypes -----------------------------------------------*/
 void SystemClock_Config(void);
 /* USER CODE BEGIN PFP */
+
+void HAL_GPIO_EXTI_Rising_Callback(uint16_t GPIO_Pin)
+{
+	if (GPIO_Pin == IRQ_Pin)
+	{
+		engine.driver->receive_ready_flag = 1;
+	}
+}
 
 /* USER CODE END PFP */
 
@@ -94,6 +108,37 @@ int main(void)
   MX_SPI1_Init();
   MX_USART2_UART_Init();
   /* USER CODE BEGIN 2 */
+
+  if(!new_lora_home_engine(&engine, 
+							&driver, 
+							&lora, 
+							CS_GPIO_Port, 
+							CS_Pin, 
+							RST_GPIO_Port, 
+							RST_Pin, 
+							IRQ_GPIO_Port, 
+							IRQ_Pin, 
+							ENA_GPIO_Port, 
+							ENA_Pin, 
+							&hspi1, 
+							MY_NODE_ID))
+	{
+		uart_print("FAILED TO SETUP LORA HOME ENGINE");
+		Error_Handler();
+	}
+
+	uart_print("SETUP LORA HOME ENGINE");
+
+	if(MY_NODE_ID == 1)
+	{
+		HAL_Delay(1000);
+		if(!lora_engine_send_ping(&engine, LORA_NODE_BROADCAST_ID, 1000))
+		{
+			uart_print("FAILED TO SEND INITIAL PING MESSAGE");
+		}
+	}
+
+	lora_engine_loop(&engine);
 
   /* USER CODE END 2 */
 
